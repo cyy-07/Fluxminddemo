@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLUXMIND — Overload Radar</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Syne:wght@400;600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --teal:#00E5CC;--teal2:#0D6E66;--dark:#09090F;--card:#13131C;
+  --border:#1E1E2E;--red:#FF4D6D;--orange:#FF9A3C;--green:#00C48C;
+  --gray:#888899;--lgray:#B0B0C0;--white:#FFFFFF;
+}
+html{scroll-behavior:smooth}
+body{background:var(--dark);color:var(--white);font-family:'Syne',sans-serif;overflow:hidden;height:100vh;font-size:16px;}
+#canvas-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#nav-dots{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:10px;}
+.dot{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--teal2);cursor:pointer;transition:all .3s;}
+.dot.active{background:var(--teal);border-color:var(--teal);box-shadow:0 0 10px var(--teal);}
+.dot:hover{background:var(--teal);transform:scale(1.3);}
+#slides{position:relative;z-index:1;height:100vh;transition:transform .9s cubic-bezier(.77,0,.175,1);}
+.slide{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;padding:52px 72px;position:relative;overflow:hidden;}
+#slide-counter{position:fixed;left:36px;bottom:28px;z-index:100;font-family:'Space Mono',monospace;font-size:13px;color:var(--gray);letter-spacing:2px;}
+#slide-counter span{color:var(--teal);}
+#progress{position:fixed;top:0;left:0;height:2px;background:var(--teal);z-index:200;transition:width .9s cubic-bezier(.77,0,.175,1);box-shadow:0 0 8px var(--teal);}
+.slide-label{font-family:'Space Mono',monospace;font-size:12px;color:var(--teal);letter-spacing:4px;text-transform:uppercase;margin-bottom:18px;opacity:0;transform:translateY(-15px);transition:all .8s .2s;}
+.slide.active .slide-label{opacity:1;transform:translateY(0);}
+.glitch{position:relative;display:inline-block;}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;}
+.glitch::before{color:var(--red);clip-path:polygon(0 30%,100% 30%,100% 50%,0 50%);animation:glitch1 3s infinite;transform:translateX(-3px);}
+.glitch::after{color:var(--teal);clip-path:polygon(0 60%,100% 60%,100% 80%,0 80%);animation:glitch2 3s infinite;transform:translateX(3px);}
+@keyframes glitch1{0%,90%,100%{opacity:0;transform:translateX(-3px)}92%{opacity:1;transform:translateX(-3px) skewX(-5deg)}94%{opacity:0}96%{opacity:1;transform:translateX(5px)}98%{opacity:0}}
+@keyframes glitch2{0%,90%,100%{opacity:0;transform:translateX(3px)}91%{opacity:1;transform:translateX(3px) skewX(5deg)}93%{opacity:0}95%{opacity:1;transform:translateX(-5px)}97%{opacity:0}}
+.glow{color:var(--teal);text-shadow:0 0 20px rgba(0,229,204,.5);}
+.counter{font-family:'Orbitron',sans-serif;font-weight:900;color:var(--teal);text-shadow:0 0 30px rgba(0,229,204,.4);}
+.reveal{opacity:0;transform:translateY(40px);transition:all .8s cubic-bezier(.16,1,.3,1);}
+.reveal.left{transform:translateX(-40px);}
+.reveal.right{transform:translateX(40px);}
+.slide.active .reveal{opacity:1;transform:none;}
+.d1{transition-delay:.1s!important;}.d2{transition-delay:.25s!important;}.d3{transition-delay:.4s!important;}.d4{transition-delay:.55s!important;}.d5{transition-delay:.7s!important;}
+
+/* ── S1 TITLE ── */
+#s1{flex-direction:column;align-items:flex-start;justify-content:center;}
+.s1-title{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(54px,7vw,90px);line-height:1;letter-spacing:6px;color:var(--white);opacity:0;transform:translateX(-60px) skewX(-3deg);transition:all 1.2s cubic-bezier(.16,1,.3,1);}
+#s1.active .s1-title{opacity:1;transform:translateX(0) skewX(0);}
+.s1-sub{font-size:22px;color:var(--teal);margin-top:20px;opacity:0;transform:translateY(20px);transition:all .9s .4s cubic-bezier(.16,1,.3,1);}
+#s1.active .s1-sub{opacity:1;transform:none;}
+.s1-tags{display:flex;gap:12px;margin-top:28px;opacity:0;transition:all .9s .65s;}
+#s1.active .s1-tags{opacity:1;}
+.tag{padding:7px 18px;border:1px solid var(--teal2);border-radius:100px;font-size:13px;letter-spacing:2px;color:var(--teal);font-family:'Space Mono',monospace;}
+.scan-line{position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--teal),transparent);animation:scan 4s ease-in-out infinite;}
+@keyframes scan{0%{top:-2px;opacity:0}20%{opacity:1}80%{opacity:.5}100%{top:100%;opacity:0}}
+.s1-badge{margin-top:40px;padding:12px 22px;border:1px solid var(--teal2);border-radius:8px;background:rgba(0,229,204,.05);display:inline-block;opacity:0;transition:all .9s .9s;}
+#s1.active .s1-badge{opacity:1;}
+.s1-badge span{font-size:15px;color:var(--lgray);}
+.s1-badge strong{color:var(--teal);}
+.hex-grid{position:absolute;right:-60px;top:50%;transform:translateY(-50%);width:500px;height:500px;opacity:.06;}
+
+/* ── S2 PROBLEM ── */
+.pain-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;width:100%;margin-top:28px;}
+.pain-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px 24px;opacity:0;transform:translateY(60px) rotateX(15deg);transition:all .9s cubic-bezier(.16,1,.3,1);}
+#s2.active .pain-card:nth-child(1){opacity:1;transform:none;transition-delay:.3s}
+#s2.active .pain-card:nth-child(2){opacity:1;transform:none;transition-delay:.5s}
+#s2.active .pain-card:nth-child(3){opacity:1;transform:none;transition-delay:.7s}
+.pain-accent{width:3px;height:36px;background:var(--teal);border-radius:2px;margin-bottom:14px;}
+.pain-card:nth-child(2) .pain-accent{background:var(--orange);}
+.pain-card:nth-child(3) .pain-accent{background:var(--red);}
+.pain-title{font-size:19px;font-weight:700;margin-bottom:10px;}
+.pain-desc{font-size:16px;color:var(--gray);line-height:1.6;}
+.s2-quote{position:absolute;right:72px;top:50%;transform:translateY(-50%);width:290px;text-align:right;opacity:0;transition:all 1s .9s;}
+#s2.active .s2-quote{opacity:1;}
+.quote-text{font-size:24px;font-style:italic;color:var(--teal);line-height:1.5;text-shadow:0 0 20px rgba(0,229,204,.3);}
+.quote-sub{font-size:15px;color:var(--gray);margin-top:12px;}
+
+/* ── S3 VISION ── */
+.vision-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:0;width:100%;max-width:920px;align-items:center;margin-top:32px;}
+.vs-col{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:30px;}
+.vs-label{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:4px;margin-bottom:22px;}
+.vs-label.not{color:var(--red);}.vs-label.is{color:var(--teal);}
+.vs-item{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);font-size:17px;opacity:0;transform:translateX(-20px);transition:all .6s;}
+#s3.active .vs-col.not .vs-item:nth-child(2){opacity:1;transform:none;transition-delay:.3s}
+#s3.active .vs-col.not .vs-item:nth-child(3){opacity:1;transform:none;transition-delay:.45s}
+#s3.active .vs-col.not .vs-item:nth-child(4){opacity:1;transform:none;transition-delay:.6s}
+.vs-item.is-item{transform:translateX(20px)}
+#s3.active .vs-col.is .vs-item:nth-child(2){opacity:1;transform:none;transition-delay:.5s}
+#s3.active .vs-col.is .vs-item:nth-child(3){opacity:1;transform:none;transition-delay:.65s}
+#s3.active .vs-col.is .vs-item:nth-child(4){opacity:1;transform:none;transition-delay:.8s}
+.vs-item:last-child{border-bottom:none}
+.vs-x{color:var(--red);font-size:17px;}.vs-check{color:var(--teal);font-size:17px;}
+.vs-divider{width:80px;display:flex;flex-direction:column;align-items:center;}
+.but-circle{width:64px;height:64px;border-radius:50%;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:11px;color:var(--teal);letter-spacing:1px;box-shadow:0 0 20px rgba(0,229,204,.2);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 15px rgba(0,229,204,.2)}50%{box-shadow:0 0 30px rgba(0,229,204,.4)}}
+
+/* ── S4 HOW IT WORKS ── */
+.steps-row{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;width:100%;margin-top:32px;}
+.step-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:30px;position:relative;overflow:hidden;opacity:0;transform:translateY(50px) scale(.95);transition:all .9s cubic-bezier(.16,1,.3,1);}
+#s4.active .step-card:nth-child(1){opacity:1;transform:none;transition-delay:.2s}
+#s4.active .step-card:nth-child(2){opacity:1;transform:none;transition-delay:.4s}
+#s4.active .step-card:nth-child(3){opacity:1;transform:none;transition-delay:.6s}
+.step-num{font-family:'Orbitron',sans-serif;font-weight:900;font-size:50px;color:var(--teal);opacity:.2;position:absolute;top:14px;right:18px;}
+.step-title{font-size:22px;font-weight:700;margin-bottom:12px;}
+.step-desc{font-size:16px;color:var(--lgray);line-height:1.7;}
+.step-card::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:linear-gradient(90deg,var(--teal),transparent);transition:width 1.2s .8s ease;}
+#s4.active .step-card::after{width:100%;}
+
+/* ── S5 EIGHT LAYERS ── */
+#s5{flex-direction:column;align-items:flex-start;padding-top:40px;}
+.layers-pipeline{width:100%;margin-top:20px;display:grid;grid-template-columns:1fr 48px 1fr;gap:0;align-items:start;}
+.pipeline-col{display:flex;flex-direction:column;align-items:center;gap:0;}
+.lcard{
+  width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:12px 16px;display:flex;align-items:center;gap:14px;
+  opacity:0;transform:translateX(-24px);transition:all .65s cubic-bezier(.16,1,.3,1);
+}
+.pipeline-col:nth-child(3) .lcard{transform:translateX(24px);}
+.licon{font-size:22px;flex-shrink:0;line-height:1;}
+.linfo{min-width:0;}
+.lname{font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;color:var(--teal);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;}
+.ldetail{font-size:12px;color:var(--gray);line-height:1.35;}
+.larr-down{width:2px;height:22px;background:var(--teal2);margin:0 auto;opacity:0;transition:opacity .4s;}
+.larr-tip{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--teal2);margin:0 auto 0;opacity:0;transition:opacity .4s;}
+.pipeline-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:160px;}
+.mid-line{width:2px;background:var(--teal2);opacity:0;transition:height 1s 1s ease,opacity .3s 1s;}
+.mid-arr-r{color:var(--teal2);font-size:20px;opacity:0;transition:opacity .4s 1.3s;line-height:1;}
+
+/* active states */
+#s5.active .lcard:nth-child(1){opacity:1;transform:none;transition-delay:.15s}
+#s5.active .lcard:nth-child(3){opacity:1;transform:none;transition-delay:.3s}
+#s5.active .lcard:nth-child(5){opacity:1;transform:none;transition-delay:.45s}
+#s5.active .lcard:nth-child(7){opacity:1;transform:none;transition-delay:.6s}
+#s5.active .larr-down,#s5.active .larr-tip{opacity:1;}
+#s5.active .larr-down:nth-child(2){transition-delay:.22s}
+#s5.active .larr-down:nth-child(4){transition-delay:.37s}
+#s5.active .larr-down:nth-child(6){transition-delay:.52s}
+#s5.active .larr-tip:nth-child(3){transition-delay:.28s}
+#s5.active .larr-tip:nth-child(5){transition-delay:.43s}
+#s5.active .larr-tip:nth-child(7){transition-delay:.58s}
+#s5.active .mid-line{opacity:1;height:100px;}
+#s5.active .mid-arr-r{opacity:1;}
+
+/* col accent */
+.lcard.input-type{border-left:3px solid var(--teal);}
+.lcard.proc-type{border-left:3px solid var(--orange);}
+.lcard.engine-type{border-left:3px solid #A78BFA;}
+.lcard.output-type{border-left:3px solid var(--green);}
+
+/* ── S6 THREE FUTURES ── */
+#s6{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding-top:44px;}
+.plans-row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;width:100%;margin-top:22px;}
+.plan-card{background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--border);opacity:0;transform:translateY(50px) rotateY(-10deg);transition:all 1s cubic-bezier(.16,1,.3,1);transform-style:preserve-3d;cursor:pointer;}
+#s6.active .plan-card:nth-child(1){opacity:1;transform:none;transition-delay:.2s}
+#s6.active .plan-card:nth-child(2){opacity:1;transform:none;transition-delay:.4s}
+#s6.active .plan-card:nth-child(3){opacity:1;transform:none;transition-delay:.6s}
+.plan-top{height:4px;}.plan-top.a{background:var(--green);}.plan-top.b{background:var(--orange);}.plan-top.c{background:var(--red);}
+.plan-body{padding:22px;}
+.plan-badge{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-weight:900;font-size:16px;color:#000;margin-bottom:12px;}
+.plan-badge.a{background:var(--green);}.plan-badge.b{background:var(--orange);}.plan-badge.c{background:var(--red);}
+.plan-name{font-size:17px;font-weight:700;margin-bottom:4px;}
+.plan-tagline{font-size:14px;color:var(--gray);margin-bottom:16px;line-height:1.4;}
+.plan-stats{display:flex;align-items:baseline;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.plan-peak{font-family:'Orbitron',sans-serif;font-weight:900;font-size:30px;}
+.plan-peak.green{color:var(--green);text-shadow:0 0 20px rgba(0,196,140,.4);}
+.plan-peak.orange{color:var(--orange);text-shadow:0 0 20px rgba(255,154,60,.4);}
+.plan-peak.red{color:var(--red);text-shadow:0 0 20px rgba(255,77,109,.4);}
+.plan-meta{font-size:15px;color:var(--lgray);}
+.plan-cut{background:#0D1F1E;border:1px solid var(--teal2);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--teal);}
+
+/* ── S7 WHY DIFFERENT ── */
+.diff-grid{display:grid;grid-template-columns:1fr 270px;gap:28px;width:100%;margin-top:28px;}
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+thead th{background:var(--teal2);padding:14px 18px;font-family:'Space Mono',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dark);text-align:left;}
+tbody tr{border-bottom:1px solid var(--border);opacity:0;transform:translateX(-20px);transition:all .7s;}
+#s7.active tbody tr:nth-child(1){opacity:1;transform:none;transition-delay:.3s}
+#s7.active tbody tr:nth-child(2){opacity:1;transform:none;transition-delay:.45s}
+#s7.active tbody tr:nth-child(3){opacity:1;transform:none;transition-delay:.6s}
+#s7.active tbody tr:nth-child(4){opacity:1;transform:none;transition-delay:.75s}
+tbody tr:last-child{border-bottom:none;background:#0D1F1E;}
+tbody tr:last-child td{color:var(--teal)!important;font-weight:700;}
+tbody td{padding:14px 18px;font-size:16px;color:var(--lgray);}
+tbody td:first-child{color:var(--white);}
+.fl-row{position:relative;}.fl-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--teal);}
+.diff-panel{background:var(--card);border:1px solid var(--teal2);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px;}
+.diff-header{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--teal);margin-bottom:4px;}
+.diff-item{display:flex;align-items:flex-start;gap:12px;opacity:0;transform:translateX(20px);transition:all .7s;}
+#s7.active .diff-item:nth-child(2){opacity:1;transform:none;transition-delay:.5s}
+#s7.active .diff-item:nth-child(3){opacity:1;transform:none;transition-delay:.65s}
+#s7.active .diff-item:nth-child(4){opacity:1;transform:none;transition-delay:.8s}
+#s7.active .diff-item:nth-child(5){opacity:1;transform:none;transition-delay:.95s}
+.diff-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0;margin-top:6px;box-shadow:0 0 8px var(--teal);}
+.diff-text{font-size:15px;color:var(--white);line-height:1.5;}
+
+/* ── S8 WHAT-IF ── */
+.whatif-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;width:100%;margin-top:32px;}
+.whatif-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;}
+.panel-label{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:3px;color:var(--teal);margin-bottom:18px;}
+.event-box{background:#111122;border:1px solid var(--teal2);border-radius:10px;padding:16px 20px;font-size:16px;color:var(--white);margin-bottom:22px;opacity:0;transition:all .8s .5s;}
+#s8.active .event-box{opacity:1;}
+.arrow-down{width:2px;height:0;background:var(--teal2);margin:0 auto 22px;transition:height 1s .8s ease;}
+#s8.active .arrow-down{height:40px;}
+.question{font-size:17px;color:var(--gray);margin-bottom:8px;}
+.question-answer{font-size:20px;font-weight:700;}
+.question-answer.no{color:var(--red);}.question-answer.yes{color:var(--teal);}
+.output-rows{display:flex;flex-direction:column;gap:12px;}
+.output-row{background:#0D1F1E;border:1px solid var(--teal2);border-radius:8px;padding:14px 18px;font-size:16px;color:var(--white);display:flex;align-items:center;gap:12px;opacity:0;transform:translateX(20px);transition:all .7s;}
+#s8.active .output-row:nth-child(1){opacity:1;transform:none;transition-delay:.4s}
+#s8.active .output-row:nth-child(2){opacity:1;transform:none;transition-delay:.6s}
+#s8.active .output-row:nth-child(3){opacity:1;transform:none;transition-delay:.8s}
+#s8.active .output-row:nth-child(4){opacity:1;transform:none;transition-delay:1s}
+.arr{color:var(--teal);font-size:18px;}
+
+/* ── S9 CLOSING ── */
+.closing-ring{position:absolute;width:520px;height:520px;border-radius:50%;border:1px solid rgba(0,229,204,.1);animation:rotate 20s linear infinite;}
+.closing-ring2{position:absolute;width:390px;height:390px;border-radius:50%;border:1px solid rgba(0,229,204,.08);animation:rotate 15s linear infinite reverse;}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.closing-title{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(48px,7vw,82px);letter-spacing:8px;color:var(--white);text-shadow:0 0 40px rgba(0,229,204,.2);opacity:0;transform:scale(.8);transition:all 1.2s cubic-bezier(.16,1,.3,1);}
+#s9.active .closing-title{opacity:1;transform:scale(1);}
+.closing-line1{font-size:22px;color:var(--teal);margin-top:18px;opacity:0;transition:all .9s .4s;}
+.closing-line2{font-size:20px;color:var(--lgray);margin-top:8px;opacity:0;transition:all .9s .6s;}
+#s9.active .closing-line1,#s9.active .closing-line2{opacity:1;}
+.stats-row{display:flex;gap:72px;margin-top:52px;}
+.stat-box{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:all .9s;}
+#s9.active .stat-box:nth-child(1){opacity:1;transition-delay:.7s}
+#s9.active .stat-box:nth-child(2){opacity:1;transition-delay:.85s}
+#s9.active .stat-box:nth-child(3){opacity:1;transition-delay:1s}
+.stat-val{font-family:'Orbitron',sans-serif;font-weight:900;font-size:56px;color:var(--teal);text-shadow:0 0 30px rgba(0,229,204,.5);}
+.stat-label{font-size:15px;color:var(--gray);letter-spacing:1px;}
+
+#kbd-hint{position:fixed;right:36px;bottom:28px;z-index:100;font-family:'Space Mono',monospace;font-size:12px;color:var(--gray);display:flex;align-items:center;gap:8px;}
+kbd{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--lgray);}
+#nav-arrows{position:fixed;left:36px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:10px;}
+.nav-btn{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--teal2);background:rgba(13,110,102,.12);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--teal);font-size:18px;transition:all .25s;user-select:none;line-height:1;}
+.nav-btn:hover{background:rgba(0,229,204,.18);border-color:var(--teal);box-shadow:0 0 14px rgba(0,229,204,.3);transform:scale(1.12);}
+.nav-btn:active{transform:scale(.95);}
+</style>
+</head>
+<body>
+<canvas id="canvas-bg"></canvas>
+<div id="progress"></div>
+<div id="nav-dots">
+  <div class="dot active" onclick="goTo(0)"></div>
+  <div class="dot" onclick="goTo(1)"></div>
+  <div class="dot" onclick="goTo(2)"></div>
+  <div class="dot" onclick="goTo(3)"></div>
+  <div class="dot" onclick="goTo(4)"></div>
+  <div class="dot" onclick="goTo(5)"></div>
+  <div class="dot" onclick="goTo(6)"></div>
+  <div class="dot" onclick="goTo(7)"></div>
+  <div class="dot" onclick="goTo(8)"></div>
+</div>
+<div id="slide-counter"><span id="cur">01</span> / 09</div>
+<div id="nav-arrows">
+  <div class="nav-btn" onclick="goTo(cur-1)" title="Previous">&#x25B2;</div>
+  <div class="nav-btn" onclick="goTo(cur+1)" title="Next">&#x25BC;</div>
+</div>
+<div id="kbd-hint"><kbd>↑</kbd><kbd>↓</kbd> navigate</div>
+
+<div id="slides">
+
+<!-- S1: TITLE -->
+<div class="slide" id="s1">
+  <div class="scan-line"></div>
+  <svg class="hex-grid" viewBox="0 0 500 500" fill="none">
+    <defs><pattern id="hex" x="0" y="0" width="60" height="52" patternUnits="userSpaceOnUse">
+      <polygon points="30,1 59,16 59,36 30,51 1,36 1,16" stroke="#00E5CC" stroke-width="0.5" fill="none"/>
+    </pattern></defs>
+    <rect width="500" height="500" fill="url(#hex)"/>
+  </svg>
+  <div style="max-width:640px;">
+    <div class="slide-label">HACKATHON 2025</div>
+    <h1 class="s1-title glitch" data-text="FLUXMIND">FLUXMIND</h1>
+    <div class="s1-sub">A Cognitive Load Simulation System</div>
+    <div class="s1-tags">
+      <div class="tag">OVERLOAD RADAR</div>
+      <div class="tag">STRESS SIM</div>
+      <div class="tag">DECISION ENGINE</div>
+    </div>
+    <div class="s1-badge"><span>Input workload &nbsp;·&nbsp; Read risk &nbsp;·&nbsp; </span><strong>Compare plans</strong></div>
+  </div>
+</div>
+
+<!-- S2: PROBLEM -->
+<div class="slide" id="s2" style="flex-direction:column;align-items:flex-start;">
+  <div class="slide-label">01 — THE PROBLEM</div>
+  <h2 class="reveal" style="font-family:'Orbitron',sans-serif;font-size:clamp(30px,3.5vw,46px);font-weight:900;max-width:540px;line-height:1.2;">Students don't fail from<br><span class="glow">lack of tools.</span></h2>
+  <div class="pain-cards">
+    <div class="pain-card"><div class="pain-accent"></div><div class="pain-title">Uncertainty</div><div class="pain-desc">How long will this actually take? No planner tells you the range.</div></div>
+    <div class="pain-card"><div class="pain-accent"></div><div class="pain-title">Invisible overload</div><div class="pain-desc">Everything looks fine on paper — until the week collapses.</div></div>
+    <div class="pain-card"><div class="pain-accent"></div><div class="pain-title">No future visibility</div><div class="pain-desc">Can't see what deadline collisions are coming down the road.</div></div>
+  </div>
+  <div class="s2-quote">
+    <div class="quote-text">"What will happen if everything collides?"</div>
+    <div class="quote-sub">— The question no planner answers</div>
+  </div>
+</div>
+
+<!-- S3: VISION -->
+<div class="slide" id="s3">
+  <div style="width:100%;max-width:940px;">
+    <div class="slide-label reveal">02 — THE VISION</div>
+    <h2 class="reveal d1" style="font-family:'Orbitron',sans-serif;font-size:clamp(30px,3.5vw,46px);font-weight:900;text-align:center;margin-bottom:36px;">Not another planner.<br><span class="glow">A simulation engine.</span></h2>
+    <div class="vision-grid">
+      <div class="vs-col not reveal left d2">
+        <div class="vs-label not">&#x2715; &nbsp; NOT</div>
+        <div class="vs-item"><span class="vs-x">&#x2715;</span> productivity app</div>
+        <div class="vs-item"><span class="vs-x">&#x2715;</span> calendar tool</div>
+        <div class="vs-item"><span class="vs-x">&#x2715;</span> AI chatbot</div>
+      </div>
+      <div class="vs-divider reveal d3"><div class="but-circle">BUT</div></div>
+      <div class="vs-col is reveal right d2">
+        <div class="vs-label is">&#x2713; &nbsp; IS</div>
+        <div class="vs-item is-item"><span class="vs-check">&#x2713;</span> stress simulator</div>
+        <div class="vs-item is-item"><span class="vs-check">&#x2713;</span> decision engine</div>
+        <div class="vs-item is-item"><span class="vs-check">&#x2713;</span> uncertainty modeler</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S4: HOW IT WORKS -->
+<div class="slide" id="s4" style="flex-direction:column;align-items:flex-start;">
+  <div class="slide-label reveal">03 — HOW IT WORKS</div>
+  <h2 class="reveal d1" style="font-family:'Orbitron',sans-serif;font-size:clamp(28px,3vw,42px);font-weight:900;">Three steps. <span class="glow">One clear answer.</span></h2>
+  <div class="steps-row">
+    <div class="step-card"><div class="step-num">01</div><div class="step-title" style="color:var(--teal)">Input Reality</div><div class="step-desc">Courses, assignments, exams, schedules, and life events — all in one place. Upload files or use the quick planner.</div></div>
+    <div class="step-card"><div class="step-num">02</div><div class="step-title" style="color:var(--orange)">Model Uncertainty</div><div class="step-desc">Tasks become ranges, not fixed durations. Every item carries a min, max, and confidence level to reflect real life.</div></div>
+    <div class="step-card"><div class="step-num">03</div><div class="step-title" style="color:var(--green)">Simulate Futures</div><div class="step-desc">The engine generates Plan A, B, and C — showing stress trajectories, feasibility scores, and what to cut.</div></div>
+  </div>
+</div>
+
+<!-- S5: EIGHT LAYERS — two vertical columns with down arrows -->
+<div class="slide" id="s5">
+  <div style="width:100%;">
+    <div class="slide-label reveal">04 — SYSTEM ARCHITECTURE</div>
+    <h2 class="reveal d1" style="font-family:'Orbitron',sans-serif;font-size:clamp(24px,2.8vw,36px);font-weight:900;margin-bottom:16px;">Eight layers. <span class="glow">One simulation engine.</span></h2>
+    <div class="layers-pipeline">
+
+      <!-- LEFT COL: layers 1–4 -->
+      <div class="pipeline-col">
+        <div class="lcard input-type"><div class="licon">📥</div><div class="linfo"><div class="lname">Input Layer</div><div class="ldetail">courses · exams · life events · what-if</div></div></div>
+        <div class="larr-down"></div><div class="larr-tip"></div>
+        <div class="lcard input-type"><div class="licon">🔍</div><div class="linfo"><div class="lname">Task Parsing</div><div class="ldetail">type · complexity · time range · deadline</div></div></div>
+        <div class="larr-down"></div><div class="larr-tip"></div>
+        <div class="lcard proc-type"><div class="licon">📊</div><div class="linfo"><div class="lname">Uncertainty Engine</div><div class="ldetail">min/max · distributions · variance model</div></div></div>
+        <div class="larr-down"></div><div class="larr-tip"></div>
+        <div class="lcard proc-type"><div class="licon">⚖️</div><div class="linfo"><div class="lname">Workload Aggreg.</div><div class="ldetail">density · overload · probability score</div></div></div>
+      </div>
+
+      <!-- MIDDLE connector -->
+      <div class="pipeline-mid">
+        <div class="mid-line" style="height:0;"></div>
+        <div class="mid-arr-r">→</div>
+      </div>
+
+      <!-- RIGHT COL: layers 5–8 -->
+      <div class="pipeline-col">
+        <div class="lcard engine-type"><div class="licon">🔮</div><div class="linfo"><div class="lname">Simulation Engine</div><div class="ldetail">Plan A · B · C · stress trajectories</div></div></div>
+        <div class="larr-down"></div><div class="larr-tip"></div>
+        <div class="lcard engine-type"><div class="licon">🧠</div><div class="linfo"><div class="lname">Decision Engine</div><div class="ldetail">compare · recommend · explain tradeoffs</div></div></div>
+        <div class="larr-down"></div><div class="larr-tip"></div>
+        <div class="lcard output-type"><div class="licon">📈</div><div class="linfo"><div class="lname">Output Layer</div><div class="ldetail">risk score · curves · cut recommendations</div></div></div>
+        <div class="larr-down"></div><div class="larr-tip"></div>
+        <div class="lcard output-type"><div class="licon">🎤</div><div class="linfo"><div class="lname">Voice Layer</div><div class="ldetail">calm advisory · opt-in comfort mode</div></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- S6: THREE FUTURES (content pushed up via padding-top on slide) -->
+<div class="slide" id="s6">
+  <div style="width:100%;align-self:flex-start;padding-top:0;">
+    <div class="slide-label reveal">05 — THE OUTPUT</div>
+    <h2 class="reveal d1" style="font-family:'Orbitron',sans-serif;font-size:clamp(28px,3vw,42px);font-weight:900;margin-bottom:20px;">Three futures. <span class="glow">One visualization.</span></h2>
+    <div class="plans-row">
+      <!-- Plan A -->
+      <div class="plan-card tilt-card">
+        <div class="plan-top a"></div>
+        <div class="plan-body">
+          <div class="plan-badge a">A</div>
+          <div class="plan-name">Plan A</div>
+          <div class="plan-tagline">Baseline reality — no cuts, no changes.</div>
+          <div class="plan-stats">
+            <div class="plan-peak green counter" data-target="46">0</div>
+            <div class="plan-meta">Peak &nbsp;·&nbsp; <span class="feas-a" style="color:var(--white);">0%</span> feasible</div>
+          </div>
+          <div class="plan-cut">No cuts &nbsp;·&nbsp; Reality as-is</div>
+        </div>
+      </div>
+      <!-- Plan B -->
+      <div class="plan-card tilt-card">
+        <div class="plan-top b"></div>
+        <div class="plan-body">
+          <div class="plan-badge b">B</div>
+          <div class="plan-name">Plan B</div>
+          <div class="plan-tagline">Tradeoff — protect one event, delay rest.</div>
+          <div class="plan-stats">
+            <div class="plan-peak orange counter" data-target="58">0</div>
+            <div class="plan-meta">Peak &nbsp;·&nbsp; <span class="feas-b" style="color:var(--white);">0%</span> feasible</div>
+          </div>
+          <div class="plan-cut">Delay + compress lighter blocks</div>
+        </div>
+      </div>
+      <!-- Plan C -->
+      <div class="plan-card tilt-card">
+        <div class="plan-top c"></div>
+        <div class="plan-body">
+          <div class="plan-badge c">C</div>
+          <div class="plan-name">Plan C</div>
+          <div class="plan-tagline">Crisis mode — avoid the overload boundary.</div>
+          <div class="plan-stats">
+            <div class="plan-peak red counter" data-target="68">0</div>
+            <div class="plan-meta">Peak &nbsp;·&nbsp; <span class="feas-c" style="color:var(--white);">0%</span> feasible</div>
+          </div>
+          <div class="plan-cut">Drop optional · reduce scope · keep sleep</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S7: WHY DIFFERENT -->
+<div class="slide" id="s7" style="flex-direction:column;align-items:flex-start;">
+  <div class="slide-label reveal">06 — WHY DIFFERENT</div>
+  <h2 class="reveal d1" style="font-family:'Orbitron',sans-serif;font-size:clamp(26px,2.8vw,40px);font-weight:900;margin-bottom:24px;">The only tool built for <span class="glow">subtraction.</span></h2>
+  <div class="diff-grid">
+    <div class="table-wrap reveal left d2">
+      <table>
+        <thead><tr><th>Tool</th><th>What it does</th><th>What it misses</th></tr></thead>
+        <tbody>
+          <tr><td>ChatGPT</td><td>Gives advice</td><td style="color:var(--gray)">No simulation of your week</td></tr>
+          <tr><td>Calendar</td><td>Tracks time</td><td style="color:var(--gray)">No stress or uncertainty model</td></tr>
+          <tr><td>Notion / Planner</td><td>Helps you do more</td><td style="color:var(--gray)">Never says what to drop</td></tr>
+          <tr class="fl-row"><td>Fluxmind &#x2713;</td><td>Simulates futures</td><td>&mdash;</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="diff-panel reveal right d3">
+      <div class="diff-header">KEY DIFFERENTIATORS</div>
+      <div class="diff-item"><div class="diff-dot"></div><div class="diff-text">Uncertainty modeling</div></div>
+      <div class="diff-item"><div class="diff-dot"></div><div class="diff-text">Multi-future simulation</div></div>
+      <div class="diff-item"><div class="diff-dot"></div><div class="diff-text">Decision-first design</div></div>
+      <div class="diff-item"><div class="diff-dot"></div><div class="diff-text">Emotional support layer</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S8: WHAT-IF ENGINE -->
+<div class="slide" id="s8" style="flex-direction:column;align-items:flex-start;">
+  <div class="slide-label reveal">07 — CORE INNOVATION</div>
+  <h2 class="reveal d1" style="font-family:'Orbitron',sans-serif;font-size:clamp(28px,3vw,42px);font-weight:900;">The <span class="glow">What-If</span> Engine</h2>
+  <div class="whatif-grid">
+    <div class="whatif-panel reveal left d2">
+      <div class="panel-label">EXAMPLE SCENARIO</div>
+      <div class="event-box">+ NBA Playoff Game &nbsp;&rarr;&nbsp; 4h Wednesday</div>
+      <div class="arrow-down"></div>
+      <div class="question">The system doesn't ask:</div>
+      <div class="question-answer no" style="margin-bottom:18px;">"Should I go?"</div>
+      <div class="question">It simulates:</div>
+      <div class="question-answer yes">"How does this reshape your entire week?"</div>
+    </div>
+    <div class="whatif-panel reveal right d3">
+      <div class="panel-label">OUTPUT</div>
+      <div class="output-rows">
+        <div class="output-row"><span class="arr">&rarr;</span> Updated stress curves</div>
+        <div class="output-row"><span class="arr">&rarr;</span> Modified Plan A / B / C</div>
+        <div class="output-row"><span class="arr">&rarr;</span> Feasibility shift per plan</div>
+        <div class="output-row"><span class="arr">&rarr;</span> What must be sacrificed</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S9: CLOSING -->
+<div class="slide" id="s9">
+  <div class="closing-ring"></div>
+  <div class="closing-ring2"></div>
+  <div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;">
+    <div style="font-family:'Space Mono',monospace;font-size:12px;color:var(--teal);letter-spacing:4px;margin-bottom:16px;opacity:0;transition:all .8s .1s;" class="cl-label">09 — SUMMARY</div>
+    <h1 class="closing-title glitch" data-text="FLUXMIND">FLUXMIND</h1>
+    <div class="closing-line1">A stochastic cognitive simulation system</div>
+    <div class="closing-line2">that predicts stress trajectories across multiple future decision paths.</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val counter" data-target="3">0</div>
+        <div class="stat-label">Simulated Futures</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">&#x221E;</div>
+        <div class="stat-label">What-If Scenarios</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:56px;color:var(--green);text-shadow:0 0 30px rgba(0,196,140,.5);">&#x2193;<span class="counter" data-target="32" style="color:var(--green);text-shadow:0 0 30px rgba(0,196,140,.5);">0</span>%</div>
+        <div class="stat-label">Peak Stress Cut</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /slides -->
+
+<script>
+// PARTICLE BACKGROUND
+const canvas=document.getElementById('canvas-bg');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[],mouse={x:0,y:0};
+const N=90,CONN=130;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+window.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+for(let i=0;i<N;i++) particles.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,r:Math.random()*1.5+.5});
+function drawParticles(){
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,229,204,.5)';ctx.fill();
+  });
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<CONN){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(0,229,204,${(1-d/CONN)*.18})`;ctx.lineWidth=.5;ctx.stroke();}
+    }
+    const dx=particles[i].x-mouse.x,dy=particles[i].y-mouse.y;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<180){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(mouse.x,mouse.y);ctx.strokeStyle=`rgba(0,229,204,${(1-d/180)*.35})`;ctx.lineWidth=.7;ctx.stroke();}
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// NAVIGATION
+let cur=0,total=9,transitioning=false;
+const slidesEl=document.getElementById('slides');
+const dots=document.querySelectorAll('.dot');
+const progress=document.getElementById('progress');
+const curEl=document.getElementById('cur');
+function goTo(n){
+  if(n===cur||transitioning)return;
+  transitioning=true;
+  document.querySelectorAll('.slide')[cur].classList.remove('active');
+  cur=Math.max(0,Math.min(n,total-1));
+  document.querySelectorAll('.slide')[cur].classList.add('active');
+  slidesEl.style.transform=`translateY(-${cur*100}vh)`;
+  dots.forEach((d,i)=>d.classList.toggle('active',i===cur));
+  progress.style.width=`${((cur+1)/total)*100}%`;
+  curEl.textContent=String(cur+1).padStart(2,'0');
+  if(cur===5)setTimeout(startCounters,400);
+  if(cur===8)setTimeout(startClosingCounters,700);
+  setTimeout(()=>{transitioning=false;},900);
+}
+document.querySelectorAll('.slide')[0].classList.add('active');
+progress.style.width=`${(1/total)*100}%`;
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowRight')goTo(cur+1);
+  if(e.key==='ArrowUp'||e.key==='ArrowLeft')goTo(cur-1);
+});
+let lastWheel=0;
+window.addEventListener('wheel',e=>{
+  const now=Date.now();if(now-lastWheel<1000)return;lastWheel=now;
+  if(e.deltaY>0)goTo(cur+1);else goTo(cur-1);
+},{passive:true});
+let touchY=0;
+window.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;});
+window.addEventListener('touchend',e=>{const dy=touchY-e.changedTouches[0].clientY;if(Math.abs(dy)>50){if(dy>0)goTo(cur+1);else goTo(cur-1);}});
+
+// CLOSING LABEL REVEAL
+function revealClosingLabel(){
+  const el=document.querySelector('.cl-label');
+  if(el)el.style.opacity='1';
+}
+
+// COUNTERS
+function animCount(el,target,duration,suffix){
+  const start=Date.now();
+  const tick=()=>{
+    const p=Math.min((Date.now()-start)/duration,1);
+    const eased=1-Math.pow(1-p,3);
+    el.textContent=Math.round(eased*target)+(suffix||'');
+    if(p<1)requestAnimationFrame(tick);
+  };
+  tick();
+}
+function startCounters(){
+  document.querySelectorAll('#s6 .counter').forEach(el=>{animCount(el,+el.dataset.target,1200);});
+  setTimeout(()=>animCount(document.querySelector('.feas-a'),92,1000,'%'),200);
+  setTimeout(()=>animCount(document.querySelector('.feas-b'),74,1000,'%'),350);
+  setTimeout(()=>animCount(document.querySelector('.feas-c'),58,1000,'%'),500);
+}
+function startClosingCounters(){
+  document.querySelectorAll('#s9 .counter').forEach(el=>{animCount(el,+el.dataset.target,1500);});
+  revealClosingLabel();
+}
+
+// 3D TILT
+document.querySelectorAll('.tilt-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5;
+    const y=(e.clientY-r.top)/r.height-.5;
+    card.style.transform=`perspective(600px) rotateY(${x*14}deg) rotateX(${-y*10}deg) scale(1.04)`;
+    card.style.boxShadow=`${-x*15}px ${y*15}px 40px rgba(0,229,204,.15)`;
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='perspective(600px) rotateY(0) rotateX(0) scale(1)';
+    card.style.boxShadow='none';
+  });
+});
+</script>
+</body>
+</html>
